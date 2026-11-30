@@ -280,7 +280,7 @@ document.addEventListener('keydown', event => {
     app.classList.remove('expanded');
     syncFullscreen();
   }
-  const tab = event.target.closest('[data-mode]');
+  const tab = event.target.closest('#mode-tabs [data-mode]');
   if (!tab) return;
   const i = modes.findIndex(m => m.id === tab.dataset.mode);
   const target = {ArrowRight:(i + 1) % modes.length, ArrowLeft:(i + modes.length - 1) % modes.length, Home:0, End:modes.length - 1}[event.key];
