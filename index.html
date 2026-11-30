@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07120d">
+  <meta name="description" content="Explore Santa Aurora Farm in 3D. Inspect soybean yields, irrigate a field, follow a grain shipment and review a forward contract in an interactive farm simulation.">
+  <title>Arvora — Farm operations OS</title>
+  <link rel="icon" href="./assets/arvora.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./panels.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a href="#workspace" class="skip">Skip to farm workspace</a>
+  <main class="presentation" id="app">
+    <div class="console" id="workspace" tabindex="-1">
+      <header class="topbar">
+        <button class="wordmark" data-command="home" aria-label="Arvora overview"><img src="./assets/arvora.svg" width="29" height="29" alt="">ARVORA</button>
+        <button class="context-pill farm-switch" data-command="farm" aria-label="Santa Aurora Farm, field directory"><span class="farm-avatar" aria-hidden="true"></span><span><strong>Santa Aurora Farm</strong><small>Sorriso, MT</small></span><i data-icon="down"></i></button>
+        <div class="context-pill season-context"><i data-icon="calendar"></i><span>Season 26/27 <span class="sep">·</span> Soy</span></div>
+        <button class="context-pill weather" data-command="weather" aria-label="View weather snapshot"><i data-icon="sun"></i><span>31° <span class="sep">·</span> Rain 0.4 mm</span></button>
+        <div class="header-end"><button class="icon-button expand" data-command="expand" title="Expand workspace" aria-label="Expand workspace"><i data-icon="expand"></i></button>
+          <button class="manager" data-command="info" aria-label="Workspace information"><span class="manager-avatar">RM</span><span class="manager-name"><b>Rafael M.</b><small>Farm manager</small></span></button></div>
+      </header>
+      <div class="dashboard">
+        <nav class="utility-rail" aria-label="Farm tools">
+          <button data-command="home" aria-label="Overview" title="Overview"><i data-icon="home"></i></button>
+          <button data-command="fields" aria-label="Field directory" title="Field directory"><i data-icon="layers"></i></button>
+          <button data-mode-shortcut="logistics" aria-label="Open logistics" title="Logistics"><i data-icon="truck"></i></button>
+          <button data-mode-shortcut="contracts" aria-label="Open contracts" title="Contracts"><i data-icon="file"></i></button>
+          <button data-command="help" aria-label="Controls and shortcuts" title="Controls"><i data-icon="controls"></i></button>
+        </nav>
+        <section class="scene-column" aria-label="Farm visualization">
+          <nav class="mode-tabs" id="mode-tabs" aria-label="Operation view"></nav>
+          <div class="viewport" id="viewport">
+            <div class="scene-host" id="scene-host" aria-label="Interactive model of Santa Aurora Farm"></div>
+            <p class="scene-loading" id="scene-loading" role="status">Opening farm…</p>
+          </div>
+          <div class="map-toolbar">
+            <div class="view-switch" role="group" aria-label="Map perspective">
+              <button data-view="3d" aria-pressed="true"><i data-icon="cube"></i>3D</button>
+              <button data-view="orbit" aria-pressed="false"><i data-icon="orbit"></i>Orbit</button>
+              <button data-view="2d" aria-pressed="false"><i data-icon="map"></i>2D map</button>
+            </div>
+            <button class="land-status" data-command="farm" title="Open field directory"><i></i><span>9 fields <span class="sep">·</span> 1,240 ha</span></button>
+          </div>
+        </section>
+        <aside class="panel-host" id="panels" aria-label="Season metrics and operations"></aside>
+      </div>
+    </div>
+    <footer class="signature"><div class="signature-name">Arvora <span>Farm operations OS</span></div>
+      <div class="tour-area"><span class="tour-stops" id="tour-stops" aria-hidden="true"></span><button class="explore-button" data-command="explore">Explore farm</button><button id="tour-button" class="tour-button" data-command="tour"><i data-icon="play"></i><span>Play tour</span></button></div>
+    </footer>
+    <dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-content"></div></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+  <noscript>This interactive farm requires JavaScript.</noscript>
+</body>
+</html>
