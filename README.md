@@ -1,17 +1,19 @@
-# Arvora
+# GitLab CI/CD 관제실
 
-An interactive farm operations dashboard based on the Arvora concept film by FELVRA. The farm, camera choreography and overlays are rendered in the browser. All operating figures and actions are simulated.
+여섯 개 프로젝트의 운영 상태를 3D 회로도에서 탐색하는 한국어 대시보드입니다. 영상 레퍼런스의 장면 전환과 줌을 GitLab 프로젝트, 파이프라인, 러너, 배포, 머지 리퀘스트에 적용했습니다.
 
-[Open the dashboard](https://majitap.github.io/dash8/)
+[대시보드 열기](https://majitap.github.io/dash8/)
 
-## Use the dashboard
+## 사용
 
-The guided tour follows five views of Santa Aurora Farm. Select a view to take control. Click a plot to inspect it, compare yields, start the pivot on Field 04, dispatch and receive a grain truck, or confirm a forward contract. The manager menu includes a reset for the current simulation.
+- 서버 모듈을 누르면 그 프로젝트의 지표와 기록을 봅니다. 상단의 프로젝트 메뉴나 Ctrl/⌘ + K로 프로젝트를 검색하고 전체 보기로 돌아갈 수 있습니다.
+- 숫자 키 1–5로 운영 화면을 바꿉니다. 목록에서 실행 번호, 러너, 배포 또는 머지 리퀘스트를 선택하면 상세 기록이 열립니다.
+- 회전 보기에서 드래그로 카메라를 움직입니다. 2D 회로도에서도 프로젝트를 선택할 수 있습니다. 자동 투어는 기기의 모션 감소 설정을 따릅니다.
 
-Use the number keys 1–5 to change views. Orbit supports dragging and zooming. A selectable aerial map also works without WebGL. Automatic playback respects the reduced-motion preference.
+## 데이터
 
-## Run locally
+기존 GitLab 관제실인 dash2의 고정 예시 기록을 사용합니다. 스냅샷 기준 시각은 2026년 11월 30일 18:30 KST입니다. 실행량은 11월 24일부터 30일까지, 러너 상태와 열린 머지 리퀘스트는 기준 시각의 상태를 표시합니다.
 
-Serve the repository root using a static HTTP server, for example `python -m http.server 8000`, then open `http://localhost:8000/`. The site uses relative paths and ships its assets locally. GitHub Pages serves the root of the main branch.
+## 실행
 
-Three.js and Inter are distributed with their respective license files in `vendor/` and `assets/`.
+저장소 루트에서 `python -m http.server 8000`을 실행하고 `http://localhost:8000/`을 엽니다. GitHub Pages는 main 브랜치 루트를 배포합니다. Three.js, Inter 및 네이버 나눔바른고딕 라이선스는 vendor와 assets에 포함되어 있습니다. 카메라 연출은 FELVRA의 대시보드 콘셉트 영상을 참고했습니다.

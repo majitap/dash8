@@ -1,4 +1,4 @@
-import {fields, modes} from './data.js';
+import {projects, modes, workspace, getRecord} from './data.js';
 import {icon} from './icons.js';
 import {renderPanels} from './panels.js';
 
@@ -11,10 +11,10 @@ const sheet = byId('sheet');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const portrait = window.matchMedia('(max-width: 760px) and (orientation: portrait)');
 const modeFromAddress = () => modes.find(mode => mode.id === location.hash.slice(1))?.id;
-const initial = {mode: 'overview', selected: null, view: '3d', irrigating: false, dispatched: false, delivered: false, contracted: false};
-const state = {...initial, fields};
+const initial = {mode:'overview', selected:null, view:'3d', activity:0};
+const state = {...initial, projects};
 let scene;
-let toastTimer;
+
 
 for (const slot of document.querySelectorAll('[data-icon]')) slot.innerHTML = icon(slot.dataset.icon);
 for (const mode of modes) {
@@ -26,26 +26,19 @@ for (const mode of modes) {
   byId('tour-stops').append(document.createElement('i'));
 }
 
-function notify(message) {
-  const toast = byId('toast');
-  clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.classList.add('visible');
-  toastTimer = setTimeout(() => toast.classList.remove('visible'), 2500);
-}
-
 function update(changes = {}) {
   const before = {...state};
   Object.assign(state, changes);
   byId('app').dataset.mode = state.mode;
   frameFilm();
-  if (state.mode === 'crop' && !state.selected) state.selected = 4;
   if (state.mode !== before.mode) scene?.setMode(state.mode);
-  if (state.selected !== before.selected) scene?.selectField(state.selected ?? 4);
+  if (state.selected !== before.selected) scene?.selectProject(state.selected);
   if (state.view !== before.view) scene?.setView(state.view);
-  if (state.irrigating !== before.irrigating) scene?.setIrrigating(state.irrigating);
-  if (state.dispatched !== before.dispatched || state.delivered !== before.delivered) scene?.setShipment?.(state.delivered ? 'delivered' : state.dispatched ? 'transit' : 'ready');
-  if (state.contracted !== before.contracted) scene?.setContracted?.(state.contracted);
+  if (state.activity !== before.activity || state.mode !== before.mode) scene?.setActivity(state.activity);
+  const scope = projects.find(project => project.id === state.selected);
+  byId('scope-name').textContent = scope?.name || '전체 프로젝트';
+  byId('scene-scope').textContent = scope ? scope.name : '프로젝트 ' + projects.length + '개';
+  document.querySelector('.project-switch').setAttribute('aria-label','프로젝트 선택 · ' + (scope?.name || '전체 프로젝트'));
   tabs.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode)));
   syncRenderer();
   document.querySelectorAll('.utility-rail button').forEach(button => button.classList.toggle('active', button.dataset.modeShortcut === state.mode || (state.mode === 'overview' && button.dataset.command === 'home')));
@@ -54,56 +47,46 @@ function update(changes = {}) {
   if (state.mode !== before.mode) panels.scrollTop = 0;
 }
 
-function changeMode(mode, fieldId, writeAddress = true) {
+function changeMode(mode, writeAddress = true, selected = state.selected) {
   if (!modes.some(option => option.id === mode)) return;
   takeControl();
-  update({mode, selected: fieldId ?? (mode === 'overview' ? null : state.selected)});
+  update({mode, selected, activity:0});
   if (writeAddress && location.hash.slice(1) !== mode) history.replaceState(null, '', '#' + mode);
 }
 const actions = {
-  setMode: changeMode,
-  selectField(id) {
-    if (!fields.some(f => f.id === id)) return;
+  setMode:changeMode,
+  selectProject(id) {
+    if (id !== null && !projects.some(project => project.id === id)) return;
     takeControl();
-    update({selected: id});
+    update({selected:id});
   },
-  irrigate() {
-    if (state.selected !== 4 || state.irrigating) return;
+  setActivity(step) {
+    if (![0,1,2].includes(step)) return;
     takeControl();
-    update({irrigating: true});
-    notify('Pivot 1 started on Field 04.');
+    update({activity:step});
   },
-  dispatch() {
-    if (state.dispatched) return;
+  openRecord(kind,id) {
+    const record = getRecord(kind,id);
+    if (!record) return;
     takeControl();
-    update({dispatched: true});
-    notify('TRK-03 dispatched from Field 09.');
+    const note = document.createElement('p');
+    note.className = 'sheet-text';
+    note.textContent = record.subtitle;
+    showSheet(record.title, [note, detailRows(record.rows)]);
   },
-  deliver() {
-    if (!state.dispatched || state.delivered) return;
-    takeControl();
-    update({delivered: true});
-    notify('32 t received at Silo C.');
-  },
-  contract() {
-    if (state.contracted) return;
-    takeControl();
-    update({contracted: true});
-    notify('Forward contract confirmed.');
-  }
+  openDirectory() { openSheet('directory'); }
 };
 
-// Tour timings follow the supplied film. Restore the visitor's own farm after playback.
+// The tour previews the same views and filters the visitor can open manually.
 const cues = [
-  [1850,{mode:'yield'}],
-  [4650,{mode:'crop', selected:4}],
-  [6650,{irrigating:true}],
-  [8300,{mode:'logistics'}],
-  [8870,{dispatched:true}],
-  [10000,{delivered:true}],
-  [10450,{mode:'contracts'}],
-  [11500,{contracted:true}],
-  [12700,{mode:'overview', selected:null}]
+  [1850,{mode:'pipelines', activity:0}],
+  [4650,{mode:'runners', activity:0}],
+  [6650,{activity:1}],
+  [8300,{mode:'deployments', activity:0}],
+  [9380,{activity:1}],
+  [10600,{mode:'reviews', activity:0}],
+  [11600,{activity:1}],
+  [13100,{mode:'overview', activity:0}]
 ];
 const duration = 14800;
 let clock = {status:'idle', elapsed:0, since:0, next:0, timer:0, saved:null};
@@ -116,7 +99,7 @@ function frameFilm() {
   stage.classList.toggle('portrait-film', active);
   if (!active) return;
   const base = Math.min((document.documentElement.clientWidth - 18) / 758, innerHeight * .58 / 535);
-  const framing = {overview:[1,0], yield:[1.29,.66], crop:[1.68,-.90], logistics:[1.20,-.64], contracts:[1.46,-.91]};
+  const framing = {overview:[1,0], pipelines:[1.29,.66], runners:[1.51,-.77], deployments:[1.20,-.64], reviews:[1.43,-.88]};
   const [magnification,bias] = framing[state.mode];
   stage.style.setProperty('--film-scale', base * magnification);
   stage.style.setProperty('--film-shift', ((magnification - 1) * 379 * base * bias) + 'px');
@@ -125,7 +108,7 @@ function frameFilm() {
 }
 window.addEventListener('resize', frameFilm);
 function tourUI() {
-  const labels = {idle:['play','Play tour'], running:['pause','Pause tour'], paused:['play','Resume tour'], finished:['replay','Replay tour']};
+  const labels = {idle:['play','투어 재생'], running:['pause','일시정지'], paused:['play','이어서 보기'], finished:['replay','투어 다시 보기']};
   const [glyph,label] = labels[clock.status];
   tourButton.innerHTML = '<i>' + icon(glyph) + '</i><span>' + label + '</span>';
   tourButton.setAttribute('aria-label', label);
@@ -150,7 +133,7 @@ function tick() {
     update(cue);
   }
   if (cue) {
-    const target = cue.mode ? tabs.querySelector('[aria-pressed=true]') : panels.querySelector('.ap-context .ap-done,.ap-context .ap-action');
+    const target = cue.mode ? tabs.querySelector('[aria-pressed=true]') : panels.querySelector('[data-op-step][aria-pressed=true]');
     if (target) {
       target.classList.add('tour-cue');
       setTimeout(() => target.classList.remove('tour-cue'), 760);
@@ -186,32 +169,103 @@ function pauseTour() {
   tourUI();
 }
 
-const rows = entries => '<dl class="sheet-rows">' + entries.map(([name,value]) => '<div><dt>' + name + '</dt><dd>' + value + '</dd></div>').join('') + '</dl>';
+function detailRows(entries) {
+  const list = document.createElement('dl');
+  list.className = 'sheet-rows';
+  for (const [label,value] of entries) {
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    row.append(term, detail);
+    list.append(row);
+  }
+  return list;
+}
+function showSheet(title,children) {
+  const heading = document.createElement('div');
+  heading.className = 'sheet-head';
+  const label = document.createElement('h2');
+  label.id = 'sheet-title';
+  label.textContent = title;
+  const close = document.createElement('button');
+  close.className = 'sheet-close';
+  close.dataset.command = 'close';
+  close.setAttribute('aria-label','닫기');
+  close.innerHTML = icon('close');
+  heading.append(label, close);
+  byId('sheet-content').replaceChildren(heading, ...children);
+  if (!sheet.open) sheet.showModal();
+  (sheet.querySelector('input') || close).focus();
+}
+function openDirectory() {
+  const search = document.createElement('label');
+  search.className = 'directory-search';
+  search.innerHTML = icon('search') + '<input type="search" aria-label="프로젝트 이름 또는 그룹 검색" placeholder="프로젝트 이름 또는 그룹 검색">';
+  const list = document.createElement('div');
+  const input = search.querySelector('input');
+  function showProjects() {
+    const query = input.value.trim().toLowerCase();
+    const items = projects.filter(p => (p.name + ' ' + p.group).toLowerCase().includes(query));
+    if (!query) items.unshift({id:0, name:'전체 프로젝트', group:'majitap', runs:workspace.runs});
+    list.replaceChildren();
+    for (const p of items) {
+      const button = document.createElement('button');
+      button.className = 'project-entry';
+      button.dataset.projectId = p.id;
+      button.setAttribute('aria-pressed', String(p.id === (state.selected || 0)));
+      const name = document.createElement('b');
+      name.textContent = p.name;
+      const group = document.createElement('span');
+      group.textContent = p.group;
+      const activity = document.createElement('small');
+      activity.textContent = '실행 ' + p.runs + '회';
+      button.append(name,group,activity);
+      list.append(button);
+    }
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'sheet-text';
+      empty.setAttribute('role','status');
+      empty.textContent = '검색 결과가 없습니다.';
+      list.append(empty);
+    }
+  }
+  input.addEventListener('input', showProjects);
+  showProjects();
+  showSheet('프로젝트 선택', [search,list]);
+}
 function openSheet(key) {
   takeControl();
-  let title, content;
-  if (key === 'weather') {
-    title = 'Weather snapshot';
-    content = '<p class="sheet-text">Santa Aurora Farm · Sorriso, Mato Grosso</p>' + rows([['Temperature','31 °C'],['Rainfall','0.4 mm'],['Season','26/27 · Soy']]) + '<p class="sheet-text">Conditions shown in the farm simulation.</p>';
-  } else if (key === 'help') {
-    title = 'Workspace controls';
-    content = rows([['1 – 5','Switch operation view'],['Tap a field','Inspect its data'],['Orbit','Rotate the farm'],['2D map','Inspect fields from above'],['Esc','Close this panel']]);
-  } else if (key === 'info') {
-    title = 'About this workspace';
-    content = '<p class="sheet-text">Explore Santa Aurora Farm in Sorriso, Brazil. Field readings, shipments and contracts are simulated for this session.</p>' + rows([['Farm manager','Rafael M.'],['Design reference','FELVRA · Arvora concept']]) + '<button class="sheet-link" data-command="help">Workspace controls</button><button class="sheet-link" data-command="reset">Reset simulation</button>';
-  } else {
-    title = 'Santa Aurora Farm';
-    content = '<p class="sheet-text">Sorriso, MT · 9 soybean fields · 1,240 ha</p>' + fields.map(f => '<button class="field-entry" data-directory-field="' + f.id + '"><b>' + f.name + '</b><span>' + f.area + ' ha</span><small>' + f.yield.toFixed(1) + ' t/ha</small></button>').join('');
+  if (key === 'directory') return openDirectory();
+  if (key === 'source') {
+    const text = document.createElement('p');
+    text.className = 'sheet-text';
+    text.textContent = 'majitap의 기존 GitLab 대시보드와 같은 예시 운영 기록을 사용합니다.';
+    showSheet('데이터 기준', [text,detailRows([
+      ['기준 시각','2026. 11. 30. 18:30 KST'],
+      ['집계 기간','11월 24일 – 11월 30일'],
+      ['성공률','성공 ÷ (성공 + 실패)'],
+      ['배포','대상 환경이 있는 성공 실행'],
+      ['범위',projects.length + '개 프로젝트']
+    ])]);
+    return;
   }
-  byId('sheet-content').innerHTML = '<div class="sheet-head"><h2 id="sheet-title">' + title + '</h2><button class="sheet-close" aria-label="Close" data-command="close">' + icon('close') + '</button></div>' + content;
-  if (!sheet.open) sheet.showModal();
-  sheet.querySelector('.sheet-close').focus();
+  showSheet('조작 안내', [detailRows([
+    ['프로젝트 선택','회로도에서 모듈을 누르거나 상단 프로젝트 메뉴에서 검색'],
+    ['실행 기록','오른쪽 목록에서 항목을 눌러 작업 단계와 상세 기록 확인'],
+    ['1 – 5','운영 화면 전환'],
+    ['Ctrl / ⌘ + K','프로젝트 검색'],
+    ['회전 모드','드래그로 회전 · 휠로 확대'],
+    ['Esc','안내 및 상세 창 닫기']
+  ])]);
 }
 const app = byId('app');
 function syncFullscreen() {
   const expanded = !!document.fullscreenElement || app.classList.contains('expanded');
   const button = document.querySelector('[data-command=expand]');
-  button.title = expanded ? 'Exit expanded workspace' : 'Expand workspace';
+  button.title = expanded ? '전체 화면 종료' : '전체 화면';
   button.setAttribute('aria-label', button.title);
 }
 function syncRenderer() {
@@ -219,7 +273,7 @@ function syncRenderer() {
   for (const button of document.querySelectorAll('[data-view]')) {
     button.disabled = mapOnly && button.dataset.view !== '2d';
     button.setAttribute('aria-pressed', String(button.dataset.view === (mapOnly ? '2d' : state.view)));
-    if (button.disabled) button.title = '3D rendering is unavailable on this device';
+    if (button.disabled) button.title = '이 기기에서는 2D 회로도를 사용할 수 있습니다';
     else button.removeAttribute('title');
   }
 }
@@ -238,11 +292,11 @@ document.addEventListener('fullscreenchange', syncFullscreen);
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  const {command,mode,modeShortcut,view,directoryField} = button.dataset;
+  const {command,mode,modeShortcut,view,projectId} = button.dataset;
   if (mode || modeShortcut) changeMode(mode || modeShortcut);
-  else if (directoryField) {
+  else if (projectId !== undefined) {
     sheet.close();
-    changeMode('crop', Number(directoryField));
+    actions.selectProject(Number(projectId) || null);
   } else if (view) {
     takeControl();
     update({view});
@@ -254,19 +308,17 @@ document.addEventListener('click', event => {
   } else if (command === 'explore') {
     takeControl();
     tabs.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-  } else if (command === 'home') changeMode('overview');
+  } else if (command === 'home') changeMode('overview', true, null);
   else if (command === 'expand') toggleFullscreen();
   else if (command === 'close') sheet.close();
-  else if (command === 'reset') {
-    sheet.close();
-    takeControl();
-    update(initial);
-    history.replaceState(null, '', location.pathname + location.search);
-    notify('Farm simulation reset.');
-  } else if (['farm','fields','info','weather','help'].includes(command)) openSheet(command);
+  else if (['directory','source','help'].includes(command)) openSheet(command);
 });
 host.addEventListener('pointerdown', takeControl, {passive:true});
 host.addEventListener('wheel', takeControl, {passive:true});
+panels.addEventListener('input', takeControl);
+panels.addEventListener('click', event => {
+  if (event.target.closest('[data-op-query],[data-op-page]')) takeControl();
+});
 sheet.addEventListener('click', event => {
   if (event.target === sheet) {
     const box = sheet.getBoundingClientRect();
@@ -274,7 +326,13 @@ sheet.addEventListener('click', event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || sheet.open) return;
+  if (sheet.open) return;
+  if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    openSheet('directory');
+    return;
+  }
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,textarea,select,[contenteditable=true]')) return;
   if (/^[1-5]$/.test(event.key)) changeMode(modes[Number(event.key) - 1].id);
   if (event.key === 'Escape' && app.classList.contains('expanded')) {
     app.classList.remove('expanded');
@@ -290,7 +348,7 @@ document.addEventListener('keydown', event => {
     tabs.children[target].focus();
   }
 });
-window.addEventListener('hashchange', () => changeMode(modeFromAddress() || 'overview', null, false));
+window.addEventListener('hashchange', () => changeMode(modeFromAddress() || 'overview', false));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && clock.status === 'running') {
     resumeWhenVisible = true;
@@ -310,24 +368,22 @@ if (!reduced.matches && !document.hidden && !modeFromAddress()) {
   app.dataset.tour = 'opening';
   frameFilm();
 }
-async function mountFarm() {
-  const options = {fields, reducedMotion:reduced.matches, onFieldSelect:actions.selectField};
+async function mountWorkspace() {
+  const options = {projects, onProjectSelect:actions.selectProject};
   try {
-    const {createFarmScene} = await import('./scene.js');
-    scene = await createFarmScene(host, options);
+    const {createWorkspaceScene} = await import('./scene.js');
+    scene = await createWorkspaceScene(host, options);
   } catch {
-    const {createFarmMap} = await import('./scene-map.js');
+    const {createWorkspaceMap} = await import('./scene-map.js');
     host.replaceChildren();
-    scene = await createFarmMap(host, options);
+    scene = await createWorkspaceMap(host, options);
     host.dataset.renderer = 'map';
     host.dataset.fallback = 'true';
   }
   scene.setMode(state.mode);
-  scene.selectField(state.selected ?? 4);
+  scene.selectProject(state.selected);
   scene.setView(state.view);
-  scene.setIrrigating(state.irrigating);
-  scene.setShipment?.(state.delivered ? 'delivered' : state.dispatched ? 'transit' : 'ready');
-  scene.setContracted?.(state.contracted);
+  scene.setActivity(state.activity);
   syncRenderer();
   byId('scene-loading').hidden = true;
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -335,7 +391,7 @@ async function mountFarm() {
     else if (app.dataset.tour === 'opening') tourUI();
   }));
 }
-mountFarm().catch(() => {
+mountWorkspace().catch(() => {
   takeControl();
-  byId('scene-loading').textContent = 'Farm view unavailable. Use the field directory to inspect each plot.';
+  byId('scene-loading').textContent = '회로도를 열 수 없습니다. 프로젝트 메뉴와 오른쪽 목록에서 기록을 확인할 수 있습니다.';
 });

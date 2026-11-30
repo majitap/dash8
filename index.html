@@ -1,61 +1,71 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#07120d">
-  <meta name="description" content="Explore Santa Aurora Farm in 3D. Inspect soybean yields, irrigate a field, follow a grain shipment and review a forward contract in an interactive farm simulation.">
-  <title>Arvora — Farm operations OS</title>
-  <link rel="icon" href="./assets/arvora.svg" type="image/svg+xml">
+  <meta name="description" content="여섯 개 프로젝트의 파이프라인, CI 러너, 환경별 배포와 머지 리퀘스트를 3D 회로도에서 탐색하는 GitLab 대시보드.">
+  <title>GitLab 관제실 · majitap</title>
+  <link rel="icon" href="./assets/gitlab.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./panels.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./app.css?v=gitlab">
+  <link rel="stylesheet" href="./panels.css?v=gitlab">
+  <script type="importmap">
+    {"imports":{
+      "./data.js":"./data.js?v=gitlab",
+      "./panels.js":"./panels.js?v=gitlab",
+      "./icons.js":"./icons.js?v=gitlab",
+      "./scene.js":"./scene.js?v=gitlab",
+      "./scene-map.js":"./scene-map.js?v=gitlab"
+    }}
+  </script>
+  <script type="module" src="./app.js?v=gitlab"></script>
 </head>
 <body>
-  <a href="#workspace" class="skip">Skip to farm workspace</a>
-  <main class="presentation" id="app">
+  <a href="#workspace" class="skip">대시보드 바로가기</a>
+  <main class="presentation" id="app" aria-label="GitLab CI/CD 관제실">
     <div class="console" id="workspace" tabindex="-1">
       <header class="topbar">
-        <button class="wordmark" data-command="home" aria-label="Arvora overview"><img src="./assets/arvora.svg" width="29" height="29" alt="">ARVORA</button>
-        <button class="context-pill farm-switch" data-command="farm" aria-label="Santa Aurora Farm, field directory"><span class="farm-avatar" aria-hidden="true"></span><span><strong>Santa Aurora Farm</strong><small>Sorriso, MT</small></span><i data-icon="down"></i></button>
-        <div class="context-pill season-context"><i data-icon="calendar"></i><span>Season 26/27 <span class="sep">·</span> Soy</span></div>
-        <button class="context-pill weather" data-command="weather" aria-label="View weather snapshot"><i data-icon="sun"></i><span>31° <span class="sep">·</span> Rain 0.4 mm</span></button>
-        <div class="header-end"><button class="icon-button expand" data-command="expand" title="Expand workspace" aria-label="Expand workspace"><i data-icon="expand"></i></button>
-          <button class="manager" data-command="info" aria-label="Workspace information"><span class="manager-avatar">RM</span><span class="manager-name"><b>Rafael M.</b><small>Farm manager</small></span></button></div>
+        <h1><button class="wordmark" data-command="home" aria-label="GitLab 관제실 개요"><img src="./assets/gitlab.svg" width="28" height="28" alt="">GitLab</button></h1>
+        <button class="context-pill project-switch" data-command="directory" aria-label="프로젝트 선택"><i data-icon="folder"></i><span><small>majitap /</small><strong id="scope-name">전체 프로젝트</strong></span><i data-icon="down"></i></button>
+        <div class="context-pill period-context"><i data-icon="calendar"></i><span>11.24 – 11.30</span></div>
+        <div class="header-end">
+          <button class="context-pill snapshot" data-command="source" aria-label="샘플 데이터 기준 시각과 집계 방식"><span class="sample-dot"></span>샘플 데이터</button>
+          <button class="icon-button expand" data-command="expand" title="전체 화면" aria-label="전체 화면"><i data-icon="expand"></i></button>
+          <button class="icon-button" data-command="help" title="조작 안내" aria-label="조작 안내"><i data-icon="info"></i></button>
+        </div>
       </header>
       <div class="dashboard">
-        <nav class="utility-rail" aria-label="Farm tools">
-          <button data-command="home" aria-label="Overview" title="Overview"><i data-icon="home"></i></button>
-          <button data-command="fields" aria-label="Field directory" title="Field directory"><i data-icon="layers"></i></button>
-          <button data-mode-shortcut="logistics" aria-label="Open logistics" title="Logistics"><i data-icon="truck"></i></button>
-          <button data-mode-shortcut="contracts" aria-label="Open contracts" title="Contracts"><i data-icon="file"></i></button>
-          <button data-command="help" aria-label="Controls and shortcuts" title="Controls"><i data-icon="controls"></i></button>
+        <nav class="utility-rail" aria-label="빠른 탐색">
+          <button data-command="home" aria-label="운영 개요" title="운영 개요"><i data-icon="home"></i></button>
+          <button data-command="directory" aria-label="프로젝트 목록" title="프로젝트 목록"><i data-icon="layers"></i></button>
+          <button data-mode-shortcut="runners" aria-label="러너 보기" title="러너"><i data-icon="runner"></i></button>
+          <button data-mode-shortcut="deployments" aria-label="배포 보기" title="배포"><i data-icon="deploy"></i></button>
+          <button data-mode-shortcut="reviews" aria-label="머지 리퀘스트 보기" title="머지 리퀘스트"><i data-icon="merge"></i></button>
         </nav>
-        <section class="scene-column" aria-label="Farm visualization">
-          <nav class="mode-tabs" id="mode-tabs" aria-label="Operation view"></nav>
+        <section class="scene-column" aria-label="프로젝트 시각화">
+          <nav class="mode-tabs" id="mode-tabs" aria-label="운영 화면"></nav>
           <div class="viewport" id="viewport">
-            <div class="scene-host" id="scene-host" aria-label="Interactive model of Santa Aurora Farm"></div>
-            <p class="scene-loading" id="scene-loading" role="status">Opening farm…</p>
+            <div class="scene-host" id="scene-host" aria-label="프로젝트와 GitLab CI/CD 연결도"></div>
+            <p class="scene-loading" id="scene-loading" role="status">회로도를 불러오는 중…</p>
           </div>
           <div class="map-toolbar">
-            <div class="view-switch" role="group" aria-label="Map perspective">
+            <div class="view-switch" role="group" aria-label="회로도 보기 방식">
               <button data-view="3d" aria-pressed="true"><i data-icon="cube"></i>3D</button>
-              <button data-view="orbit" aria-pressed="false"><i data-icon="orbit"></i>Orbit</button>
-              <button data-view="2d" aria-pressed="false"><i data-icon="map"></i>2D map</button>
+              <button data-view="orbit" aria-pressed="false"><i data-icon="orbit"></i>회전</button>
+              <button data-view="2d" aria-pressed="false"><i data-icon="map"></i>2D 회로도</button>
             </div>
-            <button class="land-status" data-command="farm" title="Open field directory"><i></i><span>9 fields <span class="sep">·</span> 1,240 ha</span></button>
+            <button class="scope-status" data-command="directory" title="프로젝트 선택"><i></i><span id="scene-scope">프로젝트 6개</span><i data-icon="down"></i></button>
           </div>
         </section>
-        <aside class="panel-host" id="panels" aria-label="Season metrics and operations"></aside>
+        <aside class="panel-host" id="panels" aria-label="운영 지표와 상세 기록"></aside>
       </div>
     </div>
-    <footer class="signature"><div class="signature-name">Arvora <span>Farm operations OS</span></div>
-      <div class="tour-area"><span class="tour-stops" id="tour-stops" aria-hidden="true"></span><button class="explore-button" data-command="explore">Explore farm</button><button id="tour-button" class="tour-button" data-command="tour"><i data-icon="play"></i><span>Play tour</span></button></div>
+    <footer class="signature"><div class="signature-name">GitLab <span>CI/CD 관제실</span></div>
+      <div class="tour-area"><span class="tour-stops" id="tour-stops" aria-hidden="true"></span><button class="explore-button" data-command="explore">직접 탐색</button><button id="tour-button" class="tour-button" data-command="tour"><i data-icon="play"></i><span>투어 재생</span></button></div>
     </footer>
     <dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-content"></div></dialog>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <noscript>This interactive farm requires JavaScript.</noscript>
+  <noscript>GitLab 관제실을 열려면 브라우저에서 자바스크립트를 활성화해 주세요.</noscript>
 </body>
 </html>
