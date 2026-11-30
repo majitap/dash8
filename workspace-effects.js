@@ -94,11 +94,11 @@ export function addWorkspaceEffects(root,g,tops,projects){
     const packet=glow(group,light,color,.63);reviewBranches[status]={group,path,packet};
   }
   for(const p of [head,origin,trunk,tip])mesh(reviews,g.sphere,basic('#c7ffe0'),p.x,p.y,p.z,.11,.11,.11);
-  let current='overview',selected=null,activity=0,time=0,elapsed=2;
+  let current='overview',activity=0,time=0,elapsed=2;
   const heights=tops.slice(),values=sockets.map(()=>0),from=sockets.map(()=>0),target=from.slice(),rises=from.slice();
   function configure(mode,id,filter){
     const changeBars=mode==='pipelines'&&(mode!==current||filter!==activity);
-    current=mode;selected=id;activity=filter;
+    const previousMode=current;current=mode;activity=filter;
     const s=sockets[Number(id)-1]||sockets[0],scope=getScope(id);
     selection.position.set(s.x,0,s.z);selection.visible=!!id&&mode!=='runners';
     columnsGroup.visible=mode==='pipelines';runnersGroup.visible=mode==='runners';reviews.visible=mode==='reviews';
@@ -117,11 +117,9 @@ export function addWorkspaceEffects(root,g,tops,projects){
       pair.forEach(({group,key,j})=>{group.visible=Boolean(matches)&&(!id||i===id-1)&&
         (mode==='overview'?j===i%2:filter===0||filter===j+1)&&records.deployments.some(p=>p.environment===key);});
     });
-    reviews.position.set(s.x,tops[s.id-1]+.37,s.z);
+    reviews.position.set(id?s.x:0,id?tops[s.id-1]+.37:1.52,id?s.z:-4.62);
     Object.entries(reviewBranches).forEach(([status,{group}])=>{group.visible=(filter===0||(filter===1?'opened':'merged')===status)&&scope.reviews.some(r=>r.status===status);});
-    previousMode=mode;
   }
-  let previousMode='overview';
   function update(dt,animate){
     if(animate)time+=dt;
     if(current==='pipelines'){
@@ -133,9 +131,10 @@ export function addWorkspaceEffects(root,g,tops,projects){
         cap.position.y=tops[i]+h;heights[i]=cap.position.y+.16;
       });
     }
-    if(current==='runners')scans.forEach(({ring,beam,point},i)=>{
-      const y=.87+.61*Math.sin(time*2.45+i*.68);
+    if(current==='runners')scans.forEach(({ring,beam,point,runner},i)=>{
+      const y=runner.active > 0 ? .87+.61*Math.sin(time*2.45+i*.68) : .42;
       ring.position.y=y-.84;beam.position.y=y+.16;point.position.y=y+.16;
+      beam.visible=point.visible=runner.active>0;
     });
     if(transfers.visible)routes.forEach(pair=>pair.forEach(({group,path,packets,i,j})=>{
       if(group.visible)packets.forEach((packet,k)=>packet.position.copy(path.getPointAt((time*.19+i*.16+j*.08+k*.5)%1)));

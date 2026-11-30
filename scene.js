@@ -80,7 +80,8 @@ export function createWorkspaceScene(host,{onProjectSelect=()=>{},projects=[],re
       aim=v3(-5.25,.86,-6.42);points=[...corners(-8.54,-1.93,-7.78,-4.71),...corners(-7.85,-2.29,-7.12,-5.55,2.29)];
       azimuth=.35;elevation=.46;
     }else if(mode==='reviews'){
-      aim=v3(p.x,1.77,p.z);points=[...corners(p.x-2.97,p.x+2.97,p.z-2.38,p.z+2.24),...corners(p.x-2.35,p.x+2.35,p.z-.1,p.z+.38,4.02)];
+      const x=id?p.x:0,z=id?p.z:-4.62;
+      aim=v3(x,1.77,z);points=[...corners(x-2.97,x+2.97,z-2.38,z+2.24),...corners(x-2.35,x+2.35,z-.1,z+.38,4.02)];
       azimuth=.24;elevation=.47;
     }else if(mode==='deployments'){
       const active=gates.filter((_,i)=>!activity||i===activity-1);

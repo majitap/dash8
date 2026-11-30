@@ -191,6 +191,12 @@ export function buildWorkspace(root,projects) {
     for(let k=0;k<6;k++)box('metal',x,1.47-k*.109,z+.962,.60,.034,.06,'#81978a');
     box('led',x,.56,z+.97,.40,.078,.05,runner.status==='paused'?'#c09165':runner.active?'#75ffac':'#6d967e');
     box('metal',x,1.98,z,.49,.064,.75,'#b7c4ba');
+    const face=new T.Mesh(new T.PlaneGeometry(.69,.17),new T.MeshBasicMaterial({map:printPlate(runner.id.toUpperCase()),toneMapped:false}));
+    face.position.set(x,.77,z+.969);root.add(face);
+    for(const side of [-1,1]){
+      box('metal',x+side*.298,1.78,z+.962,.088,.08,.047,'#91a699');
+      box('matte',x+side*.298,1.78,z+.989,.048,.015,.003,'#202b28');
+    }
   });
   planeLabel(root,'CI','RUNNER POOL',-5.16,.12,-4.84,4.56,.40);
   for(const gate of gates) {
