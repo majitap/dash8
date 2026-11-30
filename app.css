@@ -237,15 +237,17 @@ dialog::backdrop { background: #020904b8; }
   animation: none;
   transition: transform .85s cubic-bezier(.36,.02,.2,1);
 }
-.portrait-film .topbar { min-height: 53px; gap: 10px; padding: 0 15px; border-radius: 20px 20px 0 0; }
+.portrait-film .topbar { min-height: 53px; gap: 7px; padding: 0 13px; border-radius: 20px 20px 0 0; }
 .portrait-film .wordmark { font-size: 17px; gap: 6px; }
 .portrait-film .wordmark img { width: 22px; height: 22px; }
 .portrait-film .season-context,.portrait-film .weather,.portrait-film .expand { display: inline-flex; }
 .portrait-film .farm-switch small { display: inline; }
 .portrait-film .manager-name { display: grid; }
 .portrait-film .manager { padding-right: 10px; }
-.portrait-film .header-end { margin-left: 0; }
-.portrait-film .topbar .context-pill { font-size: 10px; }
+.portrait-film .header-end { margin-left: 0; gap: 5px; }
+.portrait-film .topbar .context-pill { min-height: 28px; padding: 5px 8px; font-size: 10px; }
+.portrait-film .topbar .farm-switch { padding: 3px 7px 3px 3px; }
+.portrait-film .topbar .icon-button { width: 28px; min-height:28px; }
 .portrait-film .dashboard { grid-template-columns: 29px minmax(0,1fr) 224px; gap: 7px; padding: 0 10px 11px 7px; border-radius: 0 0 20px 20px; }
 .portrait-film .utility-rail { display: grid; padding: 3px; margin-top: 57px; }
 .portrait-film .utility-rail button { width: 24px; height: 27px; }
@@ -257,7 +259,11 @@ dialog::backdrop { background: #020904b8; }
 .portrait-film .map-toolbar { padding: 4px 3% 0; }
 .portrait-film .view-switch button { min-height: 22px; }
 .portrait-film .panel-host { min-height: 0; overflow: auto; padding: 2px; }
-.portrait-film .signature { position: absolute; left: 5%; right: 5%; top: calc(49% + var(--film-height) / 2 + 7.8svh); padding:0; align-items: center; }
+.portrait-film .ap-stack { zoom: .76; }
+.portrait-film .viewport { overflow: hidden; }
+.portrait-film[data-mode=crop] .scene-host[data-renderer=webgl] { transform: translateX(13%); }
+.portrait-film[data-mode=contracts] .scene-host[data-renderer=webgl] { transform: translateX(8%); }
+.portrait-film .signature { position: absolute; left: 5%; right: 5%; top: max(calc(49% + var(--film-height) / 2 + 7.8svh),calc(49% + var(--frame-height) / 2 + 15px)); padding:0; align-items: center; }
 .portrait-film .signature-name { font-size: clamp(15px,4.1vw,20px); }
 .portrait-film .tour-area { gap: 5px; }
 .portrait-film .tour-button,.portrait-film .explore-button { min-height: 35px; font-size: 10px; }

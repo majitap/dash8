@@ -22,6 +22,7 @@ function lightScene(world) {
   world.add(new T.HemisphereLight(0xc4e5cb,0x39442e,1.12));
   const sun=new T.DirectionalLight(0xf0f4d9,2.11);sun.position.set(-12,24,10);sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-21,right:21,top:22,bottom:-22,near:.5,far:78});
+  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias=.033;sun.shadow.bias=-.00046;sun.shadow.radius=3.4;world.add(sun);
   const fill=new T.DirectionalLight(0x8fddab,.68);fill.position.set(6,10,-14);world.add(fill);
 }
@@ -60,7 +61,7 @@ export function createFarmScene(host,{onFieldSelect=()=>{},fields=[],reducedMoti
     host.dataset.fallback=String(unavailable);
     if(isMap) {
       if(!map)map=createFarmMap(mapLayer,opts);
-      map.setMode(mode);map.selectField(id);map.setIrrigating(irrigating&&id===4);
+      map.setMode(mode);map.selectField(id);map.setIrrigating(irrigating);
       map.setShipment?.(shipment);map.setContracted?.(contracted);
       if(frame){cancelAnimationFrame(frame);frame=0;}previousTime=0;
     } else {
@@ -93,10 +94,24 @@ export function createFarmScene(host,{onFieldSelect=()=>{},fields=[],reducedMoti
     const up=v3().crossVectors(dir,right).normalize();
     const tangent=Math.tan(T.MathUtils.degToRad(camera.fov)/2),aspect=camera.aspect;
     const sidebarMargin=mode==='overview'||mode==='yield'?1.035:1.07;
-    let distance=1;
-    for(const point of points){
-      const delta=point.clone().sub(aim),toward=delta.dot(dir);
-      distance=Math.max(distance,toward+sidebarMargin*Math.abs(delta.dot(right))/(aspect*tangent),toward+sidebarMargin*Math.abs(delta.dot(up))/tangent);
+    function fit(){
+      let required=1;
+      for(const point of points){
+        const delta=point.clone().sub(aim),toward=delta.dot(dir);
+        required=Math.max(required,toward+sidebarMargin*Math.abs(delta.dot(right))/(aspect*tangent),toward+sidebarMargin*Math.abs(delta.dot(up))/tangent);
+      }
+      return required;
+    }
+    let distance=fit();
+    if(mode==='overview'||mode==='yield'){
+      // Balance the visible margins of the perspective-projected island, including its taller rear facilities.
+      let left=Infinity,rightmost=-Infinity,low=Infinity,high=-Infinity;
+      for(const point of points){
+        const delta=point.clone().sub(aim),range=distance-delta.dot(dir);
+        const x=delta.dot(right)/range,y=delta.dot(up)/range;
+        left=Math.min(left,x);rightmost=Math.max(rightmost,x);low=Math.min(low,y);high=Math.max(high,y);
+      }
+      aim.addScaledVector(right,(left+rightmost)*distance*.43).addScaledVector(up,(low+high)*distance*.43);distance=fit();
     }
     if(view==='orbit')distance*=zoom;
     goalAnchor.copy(aim);goalPosition.copy(aim).addScaledVector(dir,distance);
@@ -159,7 +174,7 @@ export function createFarmScene(host,{onFieldSelect=()=>{},fields=[],reducedMoti
   }
   function selectField(value) {
     const next=Number(value);if(!plots[next-1]||next===id)return;
-    id=next;map?.selectField(next);map?.setIrrigating(irrigating&&id===4);effects?.configure(mode,id,irrigating);
+    id=next;map?.selectField(next);effects?.configure(mode,id,irrigating);
     if(mode==='crop')changePose();invalidate();
   }
   function setView(value) {
@@ -171,7 +186,7 @@ export function createFarmScene(host,{onFieldSelect=()=>{},fields=[],reducedMoti
   }
   function setIrrigating(value) {
     if(irrigating===!!value)return;
-    irrigating=!!value;map?.setIrrigating(irrigating&&id===4);effects?.configure(mode,id,irrigating);invalidate();
+    irrigating=!!value;map?.setIrrigating(irrigating);effects?.configure(mode,id,irrigating);invalidate();
   }
   function setShipment(value) {
     if(!['ready','transit','delivered'].includes(value)||value===shipment)return;

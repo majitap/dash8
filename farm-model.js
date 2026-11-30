@@ -64,6 +64,13 @@ function buildBatch(group,geo) {
     for(const [type,records] of buckets) {
       const plants=type==='crop';
       const mat=new T.MeshStandardMaterial({color:'#ffffff',roughness:plants?.82:.86,metalness:0,flatShading:true,side:plants?T.DoubleSide:T.FrontSide,vertexColors:plants});
+      if(type==='path'||type==='ridge') {
+        mat.onBeforeCompile=shader=>{
+          shader.vertexShader='varying vec2 farmGround;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n farmGround=(instanceMatrix*vec4(position,1.)).xz;');
+          shader.fragmentShader='varying vec2 farmGround;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 grain=floor(farmGround*39.);float speck=fract(sin(dot(grain,vec2(12.9898,78.233)))*43758.5453);diffuseColor.rgb*=.89+.19*speck;');
+        };
+        mat.customProgramCacheKey=()=>'farm-ground-1';
+      }
       const mesh=new T.InstancedMesh(geo[type],mat,records.length);
       records.forEach(([matrix,tint],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(tint));});
       mesh.castShadow=!['soilgrain','path','ridge','spark'].includes(type);mesh.receiveShadow=true;
@@ -112,7 +119,7 @@ export function buildFarm(root) {
         const stress=id===4 && ((xx-x+.7)**2*1.8+(rz-z-.28)**2<.68);
         const vigor=.84+.29*rng(),h=(id===7?.37:.40)*vigor;
         const palette=stress?['#b6ac50','#a6a74d','#c2aa57']:(id===2||id===6?['#638947','#759a4e','#769849']:olive);
-        p('crop',xx,.156,rz,.37*vigor,h,.36*vigor,swatch(palette),0,rng()*6.28);
+        p('crop',xx,.156,rz,.37*vigor,h,.30*vigor,swatch(palette),0,(rng()-.5)*.83+row%2*Math.PI);
       }
     }
     // Buried header pipe and valve at the corner of each field.

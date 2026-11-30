@@ -99,9 +99,11 @@ export function addEffects(root,g,fields) {
     item(drone,g.box,metal,sx*.22,-.22,sz*.27,.042,.32,.042);
   }
   for(const sx of [-1,1])item(drone,g.box,metal,sx*.22,-.38,0,.054,.047,.74);
-  const scanCone=item(crop,cone,beam('#72ffc0',.27),0,1.72,0,1.76,2.55,1.76);
+  const scanCone=item(crop,cone,beam('#78ffad',.47),0,1.72,0,1.76,2.55,1.76);
   const footprint=item(crop,flatCircle,basic('#58f7aa',.14),0,.54,0,1.76,1,1.76);
   const scanRing=item(crop,ring,basic('#93ffbd',.72),0,.555,0,1.76,1,1.76);
+  const scanSlice=item(crop,ring,basic('#a4ffcc',.36),0,1.4,0);
+  glow(drone,0,-.22,.05,.37);
   const irrigation=group(),wet=[];
   for(let i=0;i<3;i++)wet.push(item(irrigation,ring,basic('#94f9d9',.5),0,.6,0));
   const mistMat=new T.LineBasicMaterial({color:'#b6ffe9',transparent:true,opacity:.48,depthWrite:false});
@@ -167,6 +169,8 @@ export function addEffects(root,g,fields) {
       drone.position.set(ox,y,oz);drone.rotation.y=.34+.10*Math.sin(t*.55);
       scanCone.position.set(ox,(y+.53)/2,oz);scanCone.scale.y=y-.53;
       footprint.position.x=scanRing.position.x=ox;footprint.position.z=scanRing.position.z=oz;
+      const scanProgress=.16+.83*((t*.48+.26)%1);
+      scanSlice.position.set(ox,y-(y-.54)*scanProgress,oz);scanSlice.scale.set(1.76*scanProgress,1,1.76*scanProgress);
       blades.forEach((b,i)=>b.rotation.y=t*(i%2?16:-16)+i*.84);
       if(isWet)wet.forEach((o,i)=>{const phase=(t*.48+i/3)%1;const s=.3+phase*2.03;o.scale.set(s,1,s);o.material.opacity=.5*(1-phase);});
     }

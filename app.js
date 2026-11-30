@@ -121,6 +121,7 @@ function frameFilm() {
   stage.style.setProperty('--film-scale', base * magnification);
   stage.style.setProperty('--film-shift', ((magnification - 1) * 379 * base * bias) + 'px');
   stage.style.setProperty('--film-height', (535 * base) + 'px');
+  stage.style.setProperty('--frame-height', (535 * base * magnification) + 'px');
 }
 window.addEventListener('resize', frameFilm);
 function tourUI() {
